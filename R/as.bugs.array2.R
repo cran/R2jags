@@ -60,7 +60,20 @@ as.bugs.array2 <- function(sims.array, model.file=NULL, program="jags",
           ## (for example, you don't want the array to have some of the
           ## parameters) so I took them out.
            if (length(long.short[[j]]) != length.short[j]){
-             warning(paste("error/missing in parameter", root.short[[j]],"in parameters.to.save, \n   Be aware of the output results.\n"), noBreaks.=TRUE)
+             ## The values saved for this parameter are not the full rectangular
+             ## array.  That is a legitimate thing to ask for -- network
+             ## meta-analysis models routinely save the upper triangle of a
+             ## contrast matrix -- so the message says what happened instead of
+             ## announcing an "error/missing" (issue #20).
+             warning(paste0("parameters.to.save names ", length(long.short[[j]]),
+                            " elements of the array '", root.short[[j]], "', which",
+                            " span ", length.short[j], " index combinations.\n",
+                            "   The summaries for '", root.short[[j]], "' cover the",
+                            " elements you named, not the whole\n   array.  That is",
+                            " expected when a model saves part of an array on purpose",
+                            " (the upper\n   triangle of a matrix, for instance) and is",
+                            " not an error; check it is what you meant.\n"),
+                     noBreaks. = TRUE)
            }
           indexes.short[[j]] <- as.list(numeric(length.short[j]))
           for (k in 1:length.short[j]){
@@ -76,6 +89,8 @@ as.bugs.array2 <- function(sims.array, model.file=NULL, program="jags",
   }
   # ----
   dimnames(sims) <- list(NULL, parameter.names)
+  # GB: This is when the Rhat and n.eff are computed! The R2WinBUGS::monitor function does this,
+  #     via the hidden function R2WinBUGS:::conv.par
   summary <- monitor(sims.array, n.chains, keep.all = TRUE)
   last.values <- as.list(numeric(n.chains))
 
@@ -190,12 +205,12 @@ as.bugs.array2 <- function(sims.array, model.file=NULL, program="jags",
     }
     all <- c(all, list(isDIC=TRUE, DICbyR=TRUE,  pV=mean(pV), DIC=mean(DIC)))
   }
-  #' GB: This is ported by R2WinBUGS/R2OpenBUGS and assumes that the model
-  #' is actually run using BUGS, which would mean you can actually compute
-  #' pD using BUGS output. In this case, because 'DICOutput' is set to 'NULL'
-  #' this bit is kind of ignored. But the drawback is that the only possibility
-  #' to compute pD is to go through 'rjags::dic.samples()'. I have added an
-  #' optional call to 'rjags::dic.samples' in 'jags' to compute pD
+  # GB: This is ported by R2WinBUGS/R2OpenBUGS and assumes that the model
+  # is actually run using BUGS, which would mean you can actually compute
+  # pD using BUGS output. In this case, because 'DICOutput' is set to 'NULL'
+  # this bit is kind of ignored. But the drawback is that the only possibility
+  # to compute pD is to go through 'rjags::dic.samples()'. I have added an
+  # optional call to 'rjags::dic.samples' in 'jags' to compute pD
   else if(DIC && !is.null(DICOutput)) { ## use DIC from BUGS
     all <- c(all, list(isDIC=TRUE, DICbyR=FALSE,
                        pD=DICOutput[nrow(DICOutput),4],
